@@ -1,6 +1,9 @@
 <<<<<<< ours
+<<<<<<< ours
 .env
 =======
+=======
+>>>>>>> theirs
 # Environment
 .env
 .env.*
@@ -30,4 +33,7 @@ htmlcov/
 .DS_Store
 .idea/
 .vscode/
+<<<<<<< ours
+>>>>>>> theirs
+=======
 >>>>>>> theirs

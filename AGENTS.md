@@ -60,6 +60,8 @@ No official logos, wordmark, or screenshots in branding; reference Pokémon by n
 ## PR practices
 Title: `[M<n>] <feature>`. Body: what milestone/feature, what changed, how tested, screenshots for UI, and the §"Definition of done" checklist. Keep diffs small enough to review in one sitting.
 =======
+=======
+>>>>>>> theirs
 # AGENTS.md
 
 ## Commands
