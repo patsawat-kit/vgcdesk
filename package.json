@@ -1,0 +1,25 @@
+{
+  "name": "vgcdesk",
+  "private": true,
+  "packageManager": "npm@10.8.2",
+  "workspaces": [
+    "apps/web",
+    "packages/*"
+  ],
+  "scripts": {
+    "format": "prettier --check .",
+    "format:fix": "prettier --write .",
+    "lint": "npm run lint -w apps/web && ruff check .",
+    "typecheck": "npm run typecheck -w apps/web && mypy apps/api",
+    "test": "npm run test -w apps/web && pytest --cov=apps/api --cov-fail-under=80",
+    "build": "npm run build -w apps/web && docker build -t vgcdesk-api:local apps/api",
+    "audit": "pip-audit -r apps/api/requirements.txt && npm audit --audit-level=high",
+    "docker:up": "docker compose up --build",
+    "docker:down": "docker compose down -v",
+    "precommit": "pre-commit run --all-files",
+    "migrate": "alembic upgrade head"
+  },
+  "devDependencies": {
+    "prettier": "^3.3.3"
+  }
+}
