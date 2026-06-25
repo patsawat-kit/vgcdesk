@@ -1,0 +1,177 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  web-lint-format:
+    name: web-lint-format-unique
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm install
+      - run: npm run format
+      - run: npm run lint -w apps/web
+
+  api-lint-format:
+    name: api-lint-format-unique
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r apps/api/requirements-dev.txt
+      - run: ruff check .
+      - run: black --check apps/api migrations
+
+  web-typecheck:
+    name: web-typecheck-unique
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm install
+      - run: npm run typecheck -w apps/web
+
+  api-typecheck:
+    name: api-typecheck-unique
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r apps/api/requirements-dev.txt
+      - run: mypy apps/api
+
+  web-tests-coverage:
+    name: web-tests-coverage-unique
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm install
+      - run: npm run test -w apps/web
+
+  api-tests-coverage:
+    name: api-tests-coverage-unique
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r apps/api/requirements-dev.txt
+      - run: pytest --cov=apps/api --cov-fail-under=80
+
+  app-builds:
+    name: app-builds-unique
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm install
+      - run: npm run build -w apps/web
+      - run: docker build -t vgcdesk-api:ci apps/api
+      - run: docker build -t vgcdesk-web:ci -f apps/web/Dockerfile .
+
+  gitleaks-secret-scan:
+    name: gitleaks-secret-scan-unique
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+
+  semgrep-sast:
+    name: semgrep-sast-unique
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: semgrep/semgrep-action@v1
+        with:
+          config: p/ci
+
+  dependency-audit:
+    name: dependency-audit-unique
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm install
+      - run: npm audit --audit-level=high
+      - run: pip install pip-audit
+      - run: pip-audit -r apps/api/requirements.txt
+      - uses: google/osv-scanner/actions/scanner@v1
+        with:
+          scan-args: |-
+            --recursive
+            .
+
+  trivy-container-scan:
+    name: trivy-container-scan-unique
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t vgcdesk-api:ci apps/api
+      - uses: aquasecurity/trivy-action@0.24.0
+        with:
+          image-ref: vgcdesk-api:ci
+          format: table
+          exit-code: '1'
+          severity: CRITICAL,HIGH
+
+  sbom-cyclonedx:
+    name: sbom-cyclonedx-unique
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+      - run: npm install
+      - run: npx @cyclonedx/cyclonedx-npm --output-file sbom-node.json
+      - uses: CycloneDX/gh-python-generate-sbom@v2
+        with:
+          input: apps/api/requirements.txt
+          output: sbom-python.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cyclonedx-sboms
+          path: sbom-*.json
+
+  hadolint-dockerfiles:
+    name: hadolint-dockerfiles-unique
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: apps/api/Dockerfile
+      - uses: hadolint/hadolint-action@v3.1.0
+        with:
+          dockerfile: apps/web/Dockerfile
